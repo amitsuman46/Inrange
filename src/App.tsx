@@ -8,6 +8,7 @@ import { DoctorSheet } from './components/DoctorSheet'
 import { Explorer } from './components/Explorer'
 import { Icon, type IconName } from './components/Icon'
 import { Palette } from './components/Palette'
+import { InstallCard } from './components/InstallCard'
 import { Landing } from './components/Landing'
 import { Logo } from './components/Logo'
 import { PeopleDialog, SexPicker, initials } from './components/People'
@@ -29,6 +30,7 @@ import { go, link, setUnsaved, swap, useRoute } from './lib/route'
 import { currentTheme, switchTheme } from './lib/theme'
 import { EMPTY_VISIT, VISIT_KEY, loadVisits, questionsToAsk, saveVisits, type Visit } from './lib/visit'
 import { ORGANS, ORGAN_IDS } from './data/parameters'
+import { install, useInstall, useOffline } from './lib/pwa'
 import { PEOPLE_KEY, belongsTo, loadPeople, mergePeople, savePeople, type People } from './lib/people'
 import { KEY, loadReports, saveReports } from './lib/storage'
 import { NAME, TITLE } from './seo/site'
@@ -42,7 +44,7 @@ function headline(items: Assessed[]): string {
   if (count('borderline')) return `${say(count('borderline'), 'is', 'are')} borderline, the rest are in range`
   return 'Every result is in range'
 }
-interface Notice { text: string; undo?: () => void; bad?: boolean }
+interface Notice { text: string; undo?: () => void; bad?: boolean; /** Stays until answered. */ update?: () => void }
 const TITLES = { home: 'What this app is for', body: 'Body', results: 'Results', reports: 'Reports', doctor: 'Doctor report', add: 'Add a report', edit: 'Edit report', about: 'About and privacy' }
 const readDemo = () => { try { return sessionStorage.getItem('demo') === 'yes' } catch { return false } }
 const ids = (list: Report[]) => list.filter((r) => r.pdf).map((r) => r.id)
@@ -70,6 +72,7 @@ export function App() {
   const [startTour, setStartTour] = useState<object>()
   const latest = useRef(own)
   latest.current = own
+  const installing = useInstall()
   const [accountOpen, setAccountOpen] = useState(false)
   const stored = useMemo(() => ({ own, people, visits }), [own, people, visits])
   const tell = (text: string, bad?: boolean) => setNotice({ text, bad })
@@ -93,6 +96,7 @@ export function App() {
   const page = (route.page === 'edit' && !editing) || (route.page === 'home' && route.auto && (own.length > 0 || demo)) ? 'body' : route.page
   const body = page === 'body'
   const first = useRef(true)
+  useOffline(page !== 'home', (update) => setNotice({ text: 'A new version of InRange is ready.', update }))
 
   useEffect(() => {
     document.title = page === 'home' ? TITLE : `${TITLES[page]} | ${NAME}`
@@ -121,7 +125,7 @@ export function App() {
     return () => { removeEventListener('beforeprint', before); removeEventListener('afterprint', after) }
   }, [])
   useEffect(() => {
-    if (!notice) return
+    if (!notice || notice.update) return
     const t = setTimeout(() => { setNotice(undefined); void tidyPdfs(ids(latest.current)).catch(() => {}) }, notice.undo ? 12000 : 7000)
     return () => clearTimeout(t)
   }, [notice])
@@ -217,6 +221,7 @@ export function App() {
     ...(current ? [{ id: 'doctor', group: 'Action', name: 'Make a doctor report', words: ['print', 'pdf summary', 'share'], run: () => go({ page: 'doctor' }) }] : []),
     ...(!form ? [{ id: 'ask', group: 'Action', name: 'Ask AI', words: ['chat question'], run: () => setChat(true) }] : []),
     ...(canSignIn ? [{ id: 'account', group: 'Action', name: account.user ? 'Your account' : 'Sign in', words: ['login google sync backup sign out'], run: () => setAccountOpen(true) }] : []),
+    ...(installing === 'ready' || installing === 'ios' ? [{ id: 'install', group: 'Action', name: 'Install the app', words: ['home screen offline pwa download'], run: () => (installing === 'ready' ? void install() : go({ page: 'about' })) }] : []),
     { id: 'people', group: 'Action', name: 'Switch person', words: ['profile family'], run: () => setChoosing(true) },
     { id: 'theme', group: 'Action', name: `Use ${theme === 'dark' ? 'light' : 'dark'} theme`, words: ['appearance mode'], run: flip },
   ]
@@ -240,6 +245,7 @@ export function App() {
   const dialog = canSignIn && <AccountDialog account={account} open={accountOpen} count={own.length} onClose={() => setAccountOpen(false)} tell={tell} />
   const toast = (
     <div className="toast-area" role="status">{notice && <div className={`toast${notice.bad ? ' bad' : ''}`}><p>{notice.text}</p>
+      {notice.update && <button id="update" onClick={notice.update}>Update</button>}
       {notice.undo && <button id="undo" onClick={notice.undo}>Undo</button>}<button aria-label="Dismiss" onClick={() => setNotice(undefined)}><Icon name="close" size={18} /></button></div>}</div>
   )
 
@@ -264,13 +270,13 @@ export function App() {
           </header>
           {page === 'add' ? <AddReport key={person.id} person={person} onPerson={savePerson} onSwitch={() => setChoosing(true)} reports={mine} onSave={save} onCancel={() => go({ page: 'body' })} />
             : editing ? <ReportForm key={editing.id} person={person} editing={editing} onSave={(r) => void save(r)} onCancel={() => go({ page: 'reports' })} />
-            : page === 'about' ? <About accounts={canSignIn} theme={theme} onTheme={flip} />
+            : page === 'about' ? <About accounts={canSignIn} theme={theme} onTheme={flip} saved={account.on} />
             : page === 'results' ? (current ? <Results key={current.id} items={items} title={headline(items)} picks={picks} reports={reports} baseline={baseline} onAsk={askAbout}
                 test={route.page === 'results' ? route.test : undefined} onTest={(test) => swap({ page: 'results', test })} visit={visit} onVisit={changeVisit} />
               : <main className="page"><h1 tabIndex={-1}>{who} results</h1><div className="card empty"><p>Results appear here once you add a report.</p><a className="button primary" href={link({ page: 'add' })}>Add a report</a></div></main>)
             : page === 'doctor' ? (current ? <Doctor reports={reports} skipped={skipped} onSkipped={setSkipped} rows={summary.rows} show={show} onShow={setShow} hidden={hiddenTests} onHidden={setHiddenTests} full={full} onFull={setFull} name={known} items={asked} visit={visit} onVisit={changeVisit}>{sheet}</Doctor>
               : <main className="page"><h1 tabIndex={-1}>Report for your doctor</h1><div className="card empty"><p>Add a blood test first. Every report you add is combined into one summary.</p><a className="button primary" href={link({ page: 'add' })}>Add a report</a></div></main>)
-            : page === 'reports' ? <Reports reports={reports} title={isSample ? 'Sample reports' : `${who} reports`} sample={isSample} currentId={current?.id ?? ''} onView={(id) => { pick(id); go({ page: 'body' }) }}
+            : page === 'reports' ? <Reports install={!isSample && mine.length > 0 && <InstallCard once saved={account.on} />} reports={reports} title={isSample ? 'Sample reports' : `${who} reports`} sample={isSample} currentId={current?.id ?? ''} onView={(id) => { pick(id); go({ page: 'body' }) }}
                 onDelete={remove} onRestore={(r, i) => store(own.map((x) => (x.id === r.id ? restore(r, i, new Date().toISOString()) : x)), { text: 'Earlier version restored. The one it replaced is kept.' })}
                 onPdf={(r) => void openPdf(r)} onBackup={backup} onImport={(f) => void bringIn(f)} />
             : <Explorer items={items} title={headline(items)} sex={isSample ? 'male' : person.sex ?? 'female'} compared={baseline && longDate(baseline.date)} organ={route.page === 'body' ? route.organ : undefined}

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { PARAMETERS } from '../data/parameters'
 import { assess, statusOf } from '../lib/assess'
 import { longDate, rangeText } from '../lib/format'
@@ -15,9 +15,10 @@ interface Props {
   reports: Report[]; title: string; sample: boolean; currentId: string
   onView: (id: string) => void; onDelete: (r: Report) => void; onRestore: (r: Report, index: number) => void
   onPdf: (r: Report) => void; onBackup: () => void; onImport: (f: File) => void
+  /** Offer to install the app. */ install?: ReactNode
 }
 
-export function Reports({ reports, title, sample, currentId, onView, onDelete, onRestore, onPdf, onBackup, onImport }: Props) {
+export function Reports({ reports, title, sample, currentId, onView, onDelete, onRestore, onPdf, onBackup, onImport, install }: Props) {
   const [openId, setOpenId] = useState<string>()
   const file = useRef<HTMLInputElement>(null)
   return (
@@ -31,6 +32,7 @@ export function Reports({ reports, title, sample, currentId, onView, onDelete, o
           {!sample && <button id="backup" onClick={onBackup}>Download backup</button>}
         </div>
       </header>
+      {install}
 
       {!reports.length && <p className="card empty">No reports yet. Add one, or restore a backup.</p>}
       <ol className="timeline">{[...reports].reverse().map((r) => {

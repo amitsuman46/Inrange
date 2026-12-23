@@ -1,2 +1,82 @@
-{ "name": "InRange", "short_name": "InRange", "start_url": "/", "display": "standalone", "background_color": "#04111f", "theme_color": "#04111f",
-  "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }] }
+{
+  "id": "/",
+  "name": "InRange: blood test reader",
+  "short_name": "InRange",
+  "description": "See your blood test report on your body, in plain words.",
+  "lang": "en",
+  "categories": [
+    "health",
+    "medical"
+  ],
+  "start_url": "/#/body",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#04111f",
+  "theme_color": "#04111f",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Add a report",
+      "url": "/#/add",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "My results",
+      "url": "/#/results",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Doctor report",
+      "url": "/#/doctor",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screen-phone.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Your results on a 3D body"
+    },
+    {
+      "src": "/screen-wide.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Every result, explained in plain words"
+    }
+  ]
+}

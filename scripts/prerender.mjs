@@ -7,6 +7,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { build, loadEnv } from 'vite'
+import { makeServiceWorker } from './make-sw.mjs'
 
 const out = resolve(process.argv[2] ?? 'dist'), temp = resolve('node_modules/.prerender')
 const raw = loadEnv('production', '.', 'SITE_URL').SITE_URL?.trim()
@@ -28,6 +29,7 @@ try {
   for (const page of PAGES) await write(join(page.path, 'index.html'), render(page, { site, styles }))
   await write('robots.txt', `User-agent: *\nAllow: /\nDisallow: /api/\n${site ? `\nSitemap: ${site}/sitemap.xml\n` : ''}`)
   if (site) await write('sitemap.xml', sitemap(site))
+  console.log(`${await makeServiceWorker(out)} files work offline.`)
   console.log(`${PAGES.length + 1} pages written${site ? ` for ${site}` : ''}.`)
   if (!site) console.warn('SITE_URL is not set, so sitemap.xml, canonical links and preview images were left out. Set it before going online.')
 } finally { await rm(temp, { recursive: true, force: true }) }

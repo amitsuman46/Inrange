@@ -54,6 +54,15 @@ Reports always live on the device first. `src/lib/sync.ts` decides what to copy 
 
 Storage keys and backup files still say `human-anatomy`, the old name, so saved reports and old backups keep working.
 
+## Installing it, and using it offline
+
+InRange is a PWA. In Chrome or Edge, install it from the Reports or About page. On an iPhone, use Safari: Share, then "Add to Home Screen".
+
+- After the first visit to the app, the 3D body, saved reports and PDF reading work without a connection. Signing in, syncing and Ask AI still need one.
+- `npm run build` writes `dist/sw.js` from `scripts/sw.js`. It stores the app's own files only, never reports or `/api/` answers.
+- A new deploy shows "A new version of InRange is ready" and waits for the person to press Update.
+- It needs https or localhost, and it is off in `npm run dev`. To try it, run `npm run build && npm start`.
+
 ## Going online
 
 `npm start` runs the built app and Ask AI on one port (`server/index.mjs`). Any host that runs Node 22 or newer works.

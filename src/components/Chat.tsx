@@ -12,7 +12,7 @@ const PROBLEM: Record<ChatProblem, string> = {
   'bad-model': 'This OpenAI account cannot use the chosen model. Change OPENAI_MODEL in the .env file.',
   busy: 'Too many questions at once. Wait a minute and try again.',
   'cut-short': 'The answer stopped early, so it may be incomplete. Try again.',
-  upstream: 'The assistant could not be reached. Try again.',
+  upstream: 'The assistant could not be reached. Check your connection and try again.',
   'sign-in': 'Your sign-in has ended. Sign in again to ask.',
   daily: 'You have used all your questions for today. You can ask more tomorrow.',
   'no-accounts': 'Ask AI needs sign-in, which is not set up yet. Add the Supabase settings to the .env file.',
@@ -41,7 +41,7 @@ interface Props { open: boolean; onClose: () => void; items: Assessed[]; sample:
 export function Chat({ open, onClose, items, sample, draft, signedIn, onSignIn, token }: Props) {
   const [agreed, setAgreed] = useState(remembered)
   const [share, setShare] = useState(true)
-  const [ready, setReady] = useState<boolean>()
+  const [ready, setReady] = useState<boolean | 'offline'>()
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
   const [live, setLive] = useState<string>()
@@ -52,7 +52,7 @@ export function Chat({ open, onClose, items, sample, draft, signedIn, onSignIn, 
   useEffect(() => { if (draft) setInput(draft.text) }, [draft])
   useEffect(() => {
     if (!open) return
-    fetch('/api/chat').then((r) => r.json()).then((r) => setReady(!!r.ready), () => setReady(false))
+    fetch('/api/chat').then((r) => r.json()).then((r) => setReady(!!r.ready), () => setReady('offline'))
     const el = box.current
     // On a phone the keyboard would cover the suggestions, so it only opens when there is something to finish typing.
     if (el && (draft || matchMedia('(hover: hover)').matches)) { el.focus(); el.setSelectionRange(el.value.length, el.value.length) }
@@ -110,6 +110,7 @@ export function Chat({ open, onClose, items, sample, draft, signedIn, onSignIn, 
       </div> : <>
         <div className="chat-log" ref={log} aria-live="polite" aria-busy={live !== undefined}>
           {ready === false && <p className="notice">Ask AI is not set up yet.</p>}
+          {ready === 'offline' && <p className="notice">Ask AI needs a connection. Your results still work without one.</p>}
           {!messages.length && <div className="chat-start">
             <h3>What would you like to understand?</h3>
             {off.length > 0 && <ul className="about-mine" aria-label="Your results to ask about">{off.map((i) => <li key={i.parameter.id}><button onClick={() => void send(`What does my ${i.side === 'in' ? '' : `${i.side} `}${i.parameter.name} result mean, and what can cause it?`)}>

@@ -241,6 +241,7 @@ table { width: 100%; border-collapse: collapse; font-size: 15px; } th, td { text
 
 .print { display: none; }
 @page { size: A4; margin: 12mm; }
+.install { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 18px; align-items: start; } .install img { border-radius: 13px; } .install h2 { font-size: 21px; margin-bottom: 4px; } .install ol { list-style: decimal; padding-inline-start: 20px; margin: 10px 0; display: grid; gap: 6px; } .install ol .icon { vertical-align: -3px; } .install .acts { display: flex; flex-wrap: wrap; gap: 8px; } .install .acts:not(:empty) { margin-top: 14px; }
 /* Fingers and small screens */
 button, a, select, label { -webkit-tap-highlight-color: transparent; touch-action: manipulation; } .about-theme { display: none; justify-self: start; }
 /* iPhones zoom the whole page into any field with text smaller than 16px. */

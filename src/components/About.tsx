@@ -1,5 +1,6 @@
 import type { Status } from '../types'
 import { Icon } from './Icon'
+import { InstallCard } from './InstallCard'
 import { StatusMark } from './StatusMark'
 
 const LEVELS: [Status, string, string][] = [
@@ -10,10 +11,11 @@ const LEVELS: [Status, string, string][] = [
 ]
 const A = ({ href, children }: { href: string; children: string }) => <a href={href} target="_blank" rel="noreferrer">{children}</a>
 
-export const About = ({ accounts, theme, onTheme }: { accounts: boolean; theme: 'light' | 'dark'; onTheme: () => void }) => (
+export const About = ({ accounts, theme, onTheme, saved }: { accounts: boolean; saved: boolean; theme: 'light' | 'dark'; onTheme: () => void }) => (
   <main className="page about">
     <h1 tabIndex={-1}>About and privacy</h1>
     <button className="about-theme" onClick={onTheme}><Icon name={theme === 'dark' ? 'sun' : 'moon'} /> Use {theme === 'dark' ? 'light' : 'dark'} theme</button>
+    <InstallCard saved={saved} />
     <section className="card"><h2>This is a prototype, not medical advice</h2><p><a href="#/home">What this app is for</a></p><p>It does not diagnose. Its limits and explanations have not been reviewed by a doctor yet. If you feel unwell, contact a doctor whatever the results say.</p></section>
     <section className="card"><h2>What the levels mean</h2><ul className="levels">{LEVELS.map(([s, name, text]) => <li key={s}><StatusMark status={s} label={false} /><b>{name}</b><span>{text}</span></li>)}</ul>
       <p>Fixed rules decide these levels, not AI. The same result always gets the same answer.</p></section>

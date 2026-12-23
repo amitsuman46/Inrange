@@ -9,7 +9,7 @@ let top, server, port
 beforeAll(async () => {
   top = mkdtempSync(join(tmpdir(), 'inrange-')); const dir = join(top, 'dist')
   mkdirSync(join(dir, 'tests/alt'), { recursive: true }); mkdirSync(join(dir, 'assets'))
-  writeFileSync(join(top, '.env'), 'SECRET'); writeFileSync(join(dir, 'index.html'), 'home'); writeFileSync(join(dir, 'tests/alt/index.html'), 'alt page'); writeFileSync(join(dir, 'assets/a.js'), 'let a')
+  writeFileSync(join(top, '.env'), 'SECRET'); writeFileSync(join(dir, 'index.html'), 'home'); writeFileSync(join(dir, 'tests/alt/index.html'), 'alt page'); writeFileSync(join(dir, 'assets/a.js'), 'let a'); writeFileSync(join(dir, 'assets/w.mjs'), 'let w'); writeFileSync(join(dir, 'sw.js'), 'let s')
   server = appServer({ dir, chat: (req, res) => res.end(`chat ${req.method}`) })
   await new Promise((r) => server.listen(0, '127.0.0.1', r)); port = server.address().port
 })
@@ -29,6 +29,10 @@ it('compresses, and keeps assets for a long time', async () => {
 })
 it.each(['/../.env', '/%2e%2e/.env', '/..%2f.env', '/assets/../../.env', '/%2e%2e%2f%2e%2e%2f.env', '/.env', '/missing', '/%00'])('never serves %s', async (p) => {
   const r = await get(p); expect(r.status).toBe(404); expect(r.body).not.toContain('SECRET')
+})
+it('sends the PDF reader as a script, and never holds back an update', async () => {
+  expect((await get('/assets/w.mjs')).headers['content-type']).toBe('text/javascript; charset=utf-8')
+  expect((await get('/sw.js')).headers['cache-control']).toBe('no-cache')
 })
 it('handles other requests', async () => {
   expect((await get('/%zz')).status).toBe(400); expect((await get('/', 'POST')).status).toBe(405)
